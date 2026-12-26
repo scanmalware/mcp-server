@@ -2,6 +2,32 @@
 
 Minimal Python MCP server that wraps the public ScanMalware.com API.
 
+## Use the hosted server
+
+Look up how a URL, domain or IP address was judged, and pivot from it across ScanMalware's
+public scan archive. No API key or sign-in is needed.
+
+Server address (Streamable HTTP), for any MCP client:
+
+```text
+https://mcp.scanmalware.com/mcp
+```
+
+Claude Code:
+
+```bash
+claude mcp add --transport http scanmalware https://mcp.scanmalware.com/mcp
+```
+
+Other clients are covered at [mcp.scanmalware.com](https://mcp.scanmalware.com/).
+
+Privacy: the values you look up are sent to scanmalware.com (see [PRIVACY.md](PRIVACY.md)).
+Submitting a scan always needs an explicit visibility:
+
+- `public`: the URL and its result appear in the public feed and search.
+- `unlisted`: kept out of listings, but anyone with the link can open it.
+- `private`: not available on the hosted server, because it needs a ScanMalware account token.
+
 ## Operations
 
 See [the operations runbook](docs/OPERATIONS.md) for deployment, TLS, logging, security maintenance, and how to connect to the DigitalOcean droplet.
