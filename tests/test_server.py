@@ -983,7 +983,24 @@ class ServerProtocolTests(unittest.IsolatedAsyncioTestCase):
                 "/api/v1/hosts/paypal.com",
                 {"sources": "observed,static", "subdomains_only": "true", "max_scans": "200", "limit": "500"},
             ),
-            ("get_domain_hosts", {"domain": "paypal.com"}, "/api/v1/hosts/paypal.com", {"max_scans": "200", "limit": "500"}),
+            (
+                "get_domain_hosts",
+                {"domain": "paypal.com"},
+                "/api/v1/hosts/paypal.com",
+                {"sources": "observed,scripts", "max_scans": "200", "limit": "500"},
+            ),
+            (
+                "get_domain_hosts",
+                {"domain": "paypal.com", "sources": []},
+                "/api/v1/hosts/paypal.com",
+                {"sources": "observed,scripts", "max_scans": "200", "limit": "500"},
+            ),
+            (
+                "get_domain_hosts",
+                {"domain": "paypal.com", "sources": ["weblinks"]},
+                "/api/v1/hosts/paypal.com",
+                {"sources": "weblinks", "max_scans": "200", "limit": "500"},
+            ),
             ("get_scan_deobfuscation", {"scan_id": scan}, f"/api/v1/scans/{scan}/deobfuscation", {}),
             ("get_script_deobfuscation", {"fingerprint_id": 17144532}, "/api/v1/jsfingerprints/17144532/deobfuscation", {}),
             (

@@ -599,7 +599,12 @@ def _check_hosts_per_source(data: dict[str, Any], args: dict[str, Any], seeds: S
     limit = args.get("limit")
     over = {kind: len(hosts) for kind, hosts in (data.get("sources") or {}).items()
             if isinstance(hosts, list) and isinstance(limit, int) and len(hosts) > limit}
-    return [(FAIL, "limit", f"limit={limit} per evidence kind, but {over}")] if over else []
+    issues = [(FAIL, "limit", f"limit={limit} per evidence kind, but {over}")] if over else []
+    # Unverified kinds must be asked for, whatever the API's own default becomes.
+    unasked = sorted(set(data.get("sources") or {}) - set(args.get("sources") or ("observed", "scripts")))
+    if unasked:
+        issues.append((FAIL, "sources", f"evidence kinds nobody asked for: {unasked}"))
+    return issues
 
 
 def _check_fingerprint_id(data: dict[str, Any], args: dict[str, Any], seeds: Seeds) -> list[tuple[str, str, str]]:
