@@ -494,6 +494,61 @@ class ServerProtocolTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["structuredContent"], {"scan_id": self.SCAN_ID, "results": {"analysis": {}}})
         self.assertFalse(any(r.url.path.endswith("/summary") for r in self.requests))
 
+    def runtime_route(self, summary_status: int, summary: dict | None = None, runtime_status: int = 404):
+        def route(request: httpx.Request) -> httpx.Response:
+            if request.url.path.startswith("/api/v1/js-fingerprinter2/"):
+                return httpx.Response(runtime_status, json={"error": "No results", "status_code": runtime_status})
+            if request.url.path.endswith("/summary"):
+                return httpx.Response(summary_status, json=summary or {"error": "Scan not found"})
+            return None
+        return route
+
+    async def test_missing_runtime_results_say_whether_they_are_coming(self) -> None:
+        # Results land 3-44 s after completion, rarely up to 14 minutes (2026-12-26).
+        now = datetime.datetime.now(datetime.timezone.utc)
+        ago = lambda seconds: (now - datetime.timedelta(seconds=seconds)).isoformat().replace("+00:00", "Z")
+        cases = [
+            ({"status": "completed", "completed_at": ago(5)}, "pending", 30),
+            ({"status": "completed", "completed_at": ago(800)}, "pending", 60),
+            ({"status": "completed", "completed_at": None}, "pending", 30),
+            ({"status": "processing"}, "scan_running", 60),
+            ({"status": "completed", "completed_at": ago(7200)}, "not_available", None),
+            ({"status": "error"}, "not_available", None),
+        ]
+        for summary, expected, retry in cases:
+            with self.subTest(summary=summary):
+                self.route = self.runtime_route(200, summary)
+                result = await self.call("get_js_runtime_behaviour", scan_id=self.SCAN_ID)
+                self.assertFalse(result.get("isError"), result)
+                answer = result["structuredContent"]
+                self.assertIs(answer["found"], False)
+                self.assertEqual(answer["analysis_status"], expected)
+                self.assertEqual(answer.get("retry_after_s"), retry)
+                self.assertTrue(answer["note"])
+        self.route = self.runtime_route(503, {"error": "busy"})
+        answer = (await self.call("get_js_runtime_behaviour", scan_id=self.SCAN_ID))["structuredContent"]
+        self.assertEqual((answer["analysis_status"], answer["retry_after_s"]), ("unknown", 60))
+
+    async def test_runtime_failures_stay_errors(self) -> None:
+        self.route = self.runtime_route(404)
+        result = await self.call("get_js_runtime_behaviour", scan_id=self.SCAN_ID)
+        self.assertTrue(result.get("isError"), result)
+        self.assertIn("Scan not found", result["content"][0]["text"])
+        self.route = self.runtime_route(200, {"status": "completed"}, runtime_status=500)
+        self.assertTrue((await self.call("get_js_runtime_behaviour", scan_id=self.SCAN_ID)).get("isError"))
+
+    async def test_unknown_file_hash_is_an_answer_and_not_a_clean_verdict(self) -> None:
+        sha256 = "AB" * 32
+        self.route = lambda request: httpx.Response(404, json={"error": "No public scan has this file."})
+        result = await self.call("get_file_analysis", sha256=sha256)
+        self.assertFalse(result.get("isError"), result)
+        answer = result["structuredContent"]
+        self.assertEqual((answer["found"], answer["sha256"]), (False, sha256.lower()))
+        self.assertIn("not a verdict", answer["note"])
+        self.route = lambda request: httpx.Response(500, json={"error": "broken"})
+        self.assertTrue((await self.call("get_file_analysis", sha256=sha256)).get("isError"))
+        self.assertTrue((await self.call("get_file_analysis", sha256="abc")).get("isError"))
+
     async def test_streamed_upstream_errors_report_the_api_error(self) -> None:
         self.route = lambda request: self.streamed(500, {"error": "upstream broke"})
         for name in ("get_favicon", "get_netlog"):

@@ -607,6 +607,12 @@ def _check_hosts_per_source(data: dict[str, Any], args: dict[str, Any], seeds: S
     return issues
 
 
+def _check_not_found_answer(data: dict[str, Any], args: dict[str, Any], seeds: Seeds) -> list[tuple[str, str, str]]:
+    if data.get("found") is not False or not data.get("note"):
+        return [(FAIL, "not-found", f"expected found: false with a note, got {str(data)[:200]}")]
+    return []
+
+
 def _check_fingerprint_id(data: dict[str, Any], args: dict[str, Any], seeds: Seeds) -> list[tuple[str, str, str]]:
     got = data.get("id", data.get("fingerprint_id"))
     if got is not None and int(got) != int(args["fingerprint_id"]):
@@ -836,6 +842,7 @@ def build_plan() -> list[Case]:
         Case("get_script_decoded_source", {"fingerprint_id": "$obf_fp_id"}),
         Case("get_script_command_literals", {"fingerprint_id": "$obf_fp_id"}),
         Case("get_file_analysis", {"sha256": "$file_sha256"}),
+        Case("get_file_analysis", {"sha256": "0" * 64}, label="unknown sha256", check=_check_not_found_answer),
         # Writes (only with --allow-writes), against the scan this run submitted
         Case("wait_for_scan", {"scan_id": "$new_scan_id", "timeout_s": 240, "poll_interval_s": 3},
              label="new scan", write=True, timeout_s=300),
