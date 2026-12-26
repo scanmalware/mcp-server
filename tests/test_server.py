@@ -976,6 +976,18 @@ class ServerProtocolTests(unittest.IsolatedAsyncioTestCase):
                 {"limit": "100"},
             ),
             ("search_reverse_dns", {"kind": "ns", "value": "ns1.example.net"}, "/api/v1/dns/reverse/ns/ns1.example.net", {"limit": "100"}),
+            (
+                "search_by_nameserver",
+                {"nameserver": "ns1.example.net"},
+                "/api/v1/ns/ns1.example.net",
+                {"limit": "20", "offset": "0"},
+            ),
+            (
+                "search_by_nameserver",
+                {"nameserver": "ns1.example.net", "limit": 1000, "offset": 10000, "tld": " se "},
+                "/api/v1/ns/ns1.example.net",
+                {"limit": "1000", "offset": "10000", "tld": "se"},
+            ),
             ("get_scan_dns", {"scan_id": scan}, f"/api/v1/dns/scan/{scan}", {}),
             (
                 "get_domain_hosts",
@@ -1126,6 +1138,8 @@ class ServerProtocolTests(unittest.IsolatedAsyncioTestCase):
             ("search_reverse_dns", {"kind": "txt", "value": "v=spf1"}),
             ("search_reverse_dns", {"kind": "ns", "value": " "}),
             ("get_scan_dns", {"scan_id": "../recent"}),
+            ("search_by_nameserver", {"nameserver": "ns1.example.net", "limit": 1001}),
+            ("search_by_nameserver", {"nameserver": "ns1.example.net", "offset": 10001}),
             ("get_domain_hosts", {"domain": "example.com", "limit": 10001}),
             ("get_domain_hosts", {"domain": "example.com", "max_scans": 0}),
             ("get_domain_hosts", {"domain": "example.com", "sources": ["stream"]}),

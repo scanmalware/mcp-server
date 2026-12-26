@@ -1,19 +1,5 @@
 {
   "review_by": "2027-01-04",
-  "reason": "mitmproxy 12.3.1 upper bounds; mitigations and remaining scope are documented in docs/OPERATIONS.md",
-  "packages": {
-    "tornado": {
-      "version": "6.5.10",
-      "ids": [
-        "CVE-2026-115927",
-        "CVE-2026-116577",
-        "CVE-2026-116578",
-        "CVE-2026-126347",
-        "GHSA-5cjw-f85j-cv6r",
-        "GHSA-pcg2-g6cj-q92c",
-        "GHSA-pw9p-v7r6-gx4p",
-        "GHSA-r4j5-9xpp-3985"
-      ]
-    }
-  }
+  "reason": "No accepted findings: mitmproxy 12.3.2 allows patched versions of every dependency",
+  "packages": {}
 }

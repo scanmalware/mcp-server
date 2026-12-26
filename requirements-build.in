@@ -1,4 +1,4 @@
 # Build tools included in the container lock alongside pyproject.toml dependencies.
-pip>=26.3
+pip>=26.3.1
 setuptools>=68
 wheel
