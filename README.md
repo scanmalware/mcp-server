@@ -91,7 +91,14 @@ SSE transport: set `MCP_TRANSPORT=sse`, and optionally `MCP_SSE_MOUNT_PATH` to s
 it under a path prefix.
 
 Tool note: `submit_scan` does not call `/api/v1/csrf-token`; there is no CSRF token tool.
-Tool note: Not every public endpoint is a tool. Excluded: account, follow and submission endpoints that need a logged-in user; legacy aliases of an exposed endpoint; Atom feeds, sitemaps and health pings. `/ai/stats`, `/screenshot/duplicates`, `/js-segments/search/tlsh/{hash}` and `/js-fingerprinter2/search/code-hash/{hash}` were excluded while disabled upstream and answer again since November 2026; they are candidates to add.
+Tool note: Not every public endpoint is a tool. Excluded: account, follow and submission endpoints that need a logged-in user; legacy aliases of an exposed endpoint; Atom feeds, sitemaps and health pings. `/ai/stats`, `/screenshot/duplicates`, `/js-segments/search/tlsh/{hash}` and `/js-fingerprinter2/search/code-hash/{hash}` were excluded while disabled upstream and answer again since November 2026; they are candidates to add. `/ai/stats` took 25 s on 2026-12-26, so it would need the slow-query timeout.
+
+Missing data: `get_ai_analysis`, `get_js_runtime_behaviour`, `get_favicon` and
+`get_file_analysis` answer `found: false` with a `note` instead of an error when the API
+has nothing stored. The first two also return `analysis_status` and, when the result may
+still arrive, `retry_after_s`. `found: false` is not a verdict that something is safe. A
+scan ID that does not exist is still an error in those two.
+
 Filters: every search tool can be called with its defaults.
 `search_js_fingerprint_patterns` applies `has_eval=true` when no pattern filter
 is given, because the API requires one; `search_js_obfuscation` and

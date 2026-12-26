@@ -317,8 +317,8 @@ Keep the previous snapshot until the new deployment has been observed healthy.
 Docker's packages come from Docker's repository, which unattended-upgrades
 does not cover, so upgrade them by hand (`apt-get install --only-upgrade
 docker-ce docker-ce-cli docker-compose-plugin containerd.io`). The daemon restart
-stops every container. Both times so far (2026-10-29 and 2026-11-07) dockerd
-brought back `mcp` and `proxy` but left `deploy_nginx_1` `Exited (0)`, despite
+stops every container. Every time so far (2026-10-29, 2026-11-07, 2026-11-24 and
+2026-12-26) dockerd brought back `mcp` and `proxy` but left `deploy_nginx_1` `Exited (0)`, despite
 `restart: unless-stopped`, and the site stayed down until it was started by hand.
 Straight after the upgrade, run `docker ps -a`, `docker start` any `deploy_*`
 container that is not up, and check that `/mcp` answers 405.
@@ -380,7 +380,7 @@ logs raw bodies without decoding them, and scanmalware.com sent no Brotli.
 
 Two files are persisted on the host and survive redeploys:
 
-- Sanitized log: `/opt/scanmalware-mcp/logs/mcp/mcp.log` (about five months on disk; a year in the [archive](#long-term-archive))
+- Sanitized log: `/opt/scanmalware-mcp/logs/mcp/mcp.log` (six months on disk in December 2026, and shrinking; a year in the [archive](#long-term-archive))
   - Includes session starts (client name/version, protocol version), tool/resource
     start/end/error/cancelled, args (sanitized), timing, user agent and IP fields.
   - Every event of a call carries its `call_id`. The end, error and cancelled
@@ -392,7 +392,7 @@ Two files are persisted on the host and survive redeploys:
     final URL, visibility, status, redirect count, risk. If the final URL or a
     redirect lands on a private, loopback or link-local address, an
     `mcp.scan.internal_target` WARNING follows. See [Security monitoring](#security-monitoring).
-- Full log (args + result): `/opt/scanmalware-mcp/logs/mcp/mcp-full.log` (about two and a half weeks on disk; a year in the archive)
+- Full log (args + result): `/opt/scanmalware-mcp/logs/mcp/mcp-full.log` (about seven weeks on disk; a year in the archive)
   - Includes full tool args and full tool results (no redaction).
 
 Rotation: 10 MiB max per file; Compose keeps 30 backups of `mcp.log` and 48 of
@@ -448,9 +448,10 @@ a start event.
 
 Rotation: 10 MiB max per file; 112 backups in Compose (about 1.1 GiB), or 7
 backups for the standalone server. That held ten days at ~115 MB a day in
-mid-October 2026, but only about two days at ~530 MB a day by November, when
-Claude Code connections grew about 40-fold; the [archive](#long-term-archive)
-keeps a year. Controlled by:
+mid-October 2026, about two days at ~530 MB a day by November, when Claude Code
+connections grew about 40-fold, and only about half a day at ~2 GB a day in
+December. For anything older, use the [archive](#long-term-archive), which keeps
+a year. Controlled by:
 - `SCANMALWARE_MCP_HTTP_LOG_FILE`, `SCANMALWARE_MCP_HTTP_LOG_MAX_BYTES`, `SCANMALWARE_MCP_HTTP_LOG_BACKUP_COUNT`
 - `SCANMALWARE_MCP_HTTP_LOG_MAX_BODY_BYTES`
 
@@ -514,16 +515,16 @@ uses `copytruncate`. See [Nginx log rotation](https://nginx.org/en/docs/control.
 
 MCP application, full-result, and raw HTTP logs continue using Python rotation,
 10 MiB per file. On disk the Compose deployment keeps, at the volume measured on
-2026-11-07 (oldest entry per file set, read on the droplet):
+2026-12-26 (oldest entry per file set, read on the droplet):
 
 | Log | Backups | Size | Covers about on disk |
 | --- | --- | --- | --- |
-| `mcp.log` | 30 | ~310 MiB | five months (~5 days per file; logging began 2026-06-13, so it is not full yet) |
-| `mcp-full.log` | 48 | ~490 MiB | two and a half weeks |
-| `mcp-http.log` | 112 | ~1.1 GiB | two days (ten in mid-October, before Claude Code connections grew) |
+| `mcp.log` | 30 | ~310 MiB | six months, back to the first entry on 2026-06-13; now full, and about two and a half months at December's rate (11 files in 26 days) |
+| `mcp-full.log` | 48 | ~490 MiB | seven weeks |
+| `mcp-http.log` | 112 | ~1.1 GiB | half a day (about 200 files a day; ten days in mid-October, two in November) |
 
 Nginx and the proxy keep 14 daily archives (above), and auditd five 8 MB files
-(about nine days). The standalone server keeps 7 backups of each MCP log.
+(about eleven days). The standalone server keeps 7 backups of each MCP log.
 Rotation limits are volume-based, so on its own the disk copy guarantees no
 fixed history window; the archive below does.
 
@@ -567,11 +568,11 @@ files, and
 fails CI if a tracked file has a log-like path or contains log lines or a
 private key.
 
-zstd at level 10 shrinks the raw HTTP log about 100-fold, because the same
+zstd at level 10 shrinks the raw HTTP log about 75-fold, because the same
 large `tools/list` responses repeat, and the full log about eightfold. At the
-November 2026 volume a year takes roughly 2 GB for `mcp-http.log`, 1.2 GB for
-`mcp-full.log`, 1.5 GB for the proxy, 1.2 GB for audit and 0.4 GB for Nginx: about
-6–7 GB in total, with 38 GB free. The job prints a warning to its journal when
+December 2026 volume a year takes roughly 8.5 GB for `mcp-http.log`, 0.5 GB for
+`mcp-full.log`, 0.4 GB for Nginx, and 0.3 GB for the proxy, audit and `mcp.log`
+together: about 10 GB in total, with 35 GB free. The job prints a warning to its journal when
 less than 10% of the disk is free.
 
 The journal (SSH logins, firewall drops) is not archived: journald keeps it
@@ -616,7 +617,7 @@ until the API dropped a `SELECT DISTINCT` the same day (about 1 s since):
 
 | Tool | Observed latency |
 | --- | --- |
-| `get_favicon_stats` | 57 s live aggregation |
+| `get_favicon_stats` | 57 s live aggregation until the API was fixed on 2026-12-26; 0.25 s in one call since |
 | `search_ocr` | 24–30 s for successful searches |
 | `get_jsfingerprint_similarity_counts` | ~31 s per call (2026-10-07) |
 | `search_js_runtime_by_signature` | 57–65 s cold, 0.2 s once cached |
@@ -624,7 +625,7 @@ until the API dropped a `SELECT DISTINCT` the same day (about 1 s since):
 | `search_smql` | 7.6 s for a wildcard filter, 0.1–0.8 s otherwise (2026-11-12) |
 | `get_smql_facets`, `count_smql_queries` | 0.1–0.3 s; the API gives counts a longer budget on request |
 | `search_smql_domains` | 0.1–2.3 s; a wildcard over every CT log runs a minute or more and answers 202 meanwhile |
-| `get_ct_root_domains_by_ip` | 6.2 s, right after a 503 `back_pressure` (2026-11-12) |
+| `get_ct_root_domains_by_ip` | 0.4–5.1 s in a burst of 24 parallel lookups (2026-12-26); the API now waits for a free slot instead of answering 503 `back_pressure` at once |
 
 Other tools continue using `SCANMALWARE_TIMEOUT_S`. A client with a shorter
 timeout of its own may still give up first; that shows up as
@@ -716,10 +717,10 @@ code execution inside the container invisible. What each layer now shows:
 
 | Question | Where to look |
 | --- | --- |
-| What did a client send, and did the call fail? | `mcp.log`: `mcp.tool.start` args, then end/error/cancelled (five months on disk, a year in the [archive](#long-term-archive)) |
+| What did a client send, and did the call fail? | `mcp.log`: `mcp.tool.start` args, then end/error/cancelled (months on disk, a year in the [archive](#long-term-archive)) |
 | Which API paths did that call reach? | `upstream` on the end/error event; full exchanges in the proxy log via `X-MCP-Call-ID` = `call_id` |
 | Did a scan end on an internal address? | `mcp.scan.internal_target` WARNING in `mcp.log` |
-| What did the client get back? | `mcp-full.log` (two and a half weeks on disk) and `mcp-http.log` (two days on disk); both a year in the archive |
+| What did the client get back? | `mcp-full.log` (seven weeks on disk) and `mcp-http.log` (half a day on disk); both a year in the archive |
 | Did code in the container try to reach anything else? | `proxy.blocked` in the proxy log; firewall drops in the kernel log |
 | Did anything run in the container, or change on the host? | auditd (below) |
 | Who logged in to the host? | `journalctl -u ssh` |
@@ -1080,8 +1081,8 @@ registry-driven installers ask for one. The `icons` entry points at
 
 ### Security release (all three images)
 
-Used for the 2026-10-29 and 2026-11-07 releases: all three images are rebuilt
-under a new tag while the old stack keeps serving, then swapped in. Total
+Used for the 2026-10-29, 2026-11-07, 2026-11-24 and 2026-12-26 releases: all
+three images are rebuilt under a new tag while the old stack keeps serving, then swapped in. Total
 downtime was about 15 seconds, the time the new MCP process takes to start;
 untracked files such as `demo/` survive. The compose file on `main` names the
 new tag, for example `security-20261226`.
@@ -1190,7 +1191,7 @@ doctl compute firewall create \
 ## Notes
 
 - Auth-gated endpoints and `/modules/*` tools are removed from the MCP server.
-- Not every public endpoint is a tool. Excluded: account, follow and submission endpoints that need a logged-in user; legacy aliases of an exposed endpoint; Atom feeds, sitemaps and health pings. `/ai/stats`, `/screenshot/duplicates`, `/js-segments/search/tlsh/{hash}` and `/js-fingerprinter2/search/code-hash/{hash}` were excluded while disabled upstream and answer again since November 2026; they are candidates to add.
+- Not every public endpoint is a tool. Excluded: account, follow and submission endpoints that need a logged-in user; legacy aliases of an exposed endpoint; Atom feeds, sitemaps and health pings. `/ai/stats`, `/screenshot/duplicates`, `/js-segments/search/tlsh/{hash}` and `/js-fingerprinter2/search/code-hash/{hash}` were excluded while disabled upstream and answer again since November 2026; they are candidates to add. `/ai/stats` took 25 s on 2026-12-26, so it would need the slow-query timeout.
 - Every search tool works with its defaults; `search_js_fingerprint_patterns` applies `has_eval=true` when given no filter, because the API requires one.
 - Cloudflare proxying is disabled for `mcp.scanmalware.com`.
 - The MCP server is public; set `MCP_AUTH_TOKEN` if you want to restrict access.

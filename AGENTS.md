@@ -7,7 +7,7 @@ This repo contains a Python **Model Context Protocol (MCP)** server that exposes
 - OpenAPI spec: `https://scanmalware.com/openapi.json`
 - Base URL (OpenAPI omits `servers`): `https://scanmalware.com`
 - API prefix: `/api/v1`
-- OpenAPI lists 242 operations as of November 2026 (it was ~147 when these notes were written); many response schemas are `{}` (treat as untyped JSON and verify with live calls).
+- OpenAPI lists 214 operations on 213 paths as of 2026-12-26 (the number moves in both directions, so count it again before relying on it); many response schemas are `{}` (treat as untyped JSON and verify with live calls).
 
 Practical note: some endpoints return **binary** despite the OpenAPI describing JSON:
 - `GET /api/v1/screenshot/{scan_id}` returns PNG bytes.
@@ -16,7 +16,13 @@ Practical note: some endpoints return **binary** despite the OpenAPI describing 
 
 ## Authentication
 
-Most endpoints are public (no auth in OpenAPI). Auth-gated endpoints in the spec:
+Most endpoints are public (no auth in OpenAPI). As of 2026-12-26 the spec marks only three
+operations, all with an optional bearer token (`OptionalHTTPBearer`): `POST /api/v1/scan`,
+`GET /api/v1/result/{scan_id}` and `GET /api/v1/hunting-rules/community/{rule_id}`.
+
+The spec no longer lists the auth-gated endpoints below. On that date the three
+bearer ones and `modules/health`, `stats`, `failures`, `stuck` and `chains` still answered 401
+without credentials, and `test-optional` answered 200; the other three were not checked:
 
 - **Bearer (`HTTPBearer`)**
   - `GET /api/v1/auth/profile`
