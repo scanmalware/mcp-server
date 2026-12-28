@@ -1,5 +1,7 @@
 # scanmalware-mcp
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-scanmalware-mcp-server-e2cc9dcd/badge.svg)](https://www.tensorblock.co/mcp/servers/github-scanmalware-mcp-server-e2cc9dcd)
+
 Minimal Python MCP server that wraps the public ScanMalware.com API.
 
 ## Use the hosted server
