@@ -1137,7 +1137,7 @@ class ServerProtocolTests(unittest.IsolatedAsyncioTestCase):
                 "Core": [{"name": "url", "type": "text", "examples": ["paypal.com"]}],
                 "DNS": [{"name": "dns_ip", "type": "text"}, {"name": "dns_mx", "type": "text"}],
             },
-            "has_checks": [{"name": "malware", "description": "Malware detected by ClamAV"}],
+            "has_checks": [{"name": "malware", "description": "Malware detected by antivirus"}],
             "unavailable": [],
             "syntax": {"filter": "field:value"},
         }
